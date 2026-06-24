@@ -1,1 +1,140 @@
 
+<title>Smart Bell - Portero Inteligente</title> <style> :root { --primary-gradient: linear-gradient(135deg, #4f46e5, #3b82f6); --danger-gradient: linear-gradient(135deg, #ef4444, #dc2626); --success-gradient: linear-gradient(135deg, #10b981, #059669); --glass-bg: rgba(255, 255, 255, 0.07); --glass-border: rgba(255, 255, 255, 0.15); }
+    body {
+        background: radial-gradient(circle at top left, #1e1b4b, #0f172a);
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        box-sizing: border-box;
+    }
+
+    /* Contenedor Flotante Estilo Espejo/Vidrio (Glassmorphism) */
+    .bell-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 28px;
+        padding: 32px 24px;
+        max-width: 360px;
+        width: 100%;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-sizing: border-box;
+    }
+
+    /* Contenedor del Logo con un anillo brillante elegante */
+    .logo-wrapper {
+        width: 96px;
+        height: 96px;
+        margin: 0 auto 20px auto;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--glass-border);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+    .logo { width: 64px; height: auto; border-radius: 8px; }
+
+    h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 8px 0; color: #94a3b8; font-weight: 600; }
+    .client-name { font-size: 24px; font-weight: 700; color: #ffffff; margin-bottom: 6px; }
+    .time-badge {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255,255,255,0.08);
+        padding: 6px 14px;
+        border-radius: 100px;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin-bottom: 32px;
+    }
+
+    /* Botones Estilo Bellify Premium */
+    .btn {
+        color: #ffffff;
+        border: none;
+        padding: 16px 24px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 16px;
+        cursor: pointer;
+        width: 100%;
+        margin-bottom: 14px;
+        box-sizing: border-box;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    
+    .btn-call {
+        background: var(--primary-gradient);
+        box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+    }
+    .btn-fijo {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--glass-border);
+    }
+    .btn-fijo:hover { background: rgba(255, 255, 255, 0.15); }
+    
+    .btn-hangup {
+        background: var(--danger-gradient);
+        box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+    }
+
+    /* Contenedor del stream de video del visitante */
+    .video-wrapper {
+        width: 100%;
+        aspect-ratio: 4/3;
+        background: #090d16;
+        border-radius: 20px;
+        margin-top: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    
+    /* Alerta de Fuera de Horario */
+    .alert-box {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        padding: 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        color: #fca5a5;
+        line-height: 1.5;
+    }
+</style>
+<script src="https://unpkg.com/@antmedia/webrtc_adaptor@latest/dist/js/webrtc_adaptor.js" type="module"></script>
+Logo
+PORTERO DIGITAL
+Cargando...
+<div id="panel-comunicacion">
+    <div id="opciones-cliente"></div>
+    
+    <div id="video-contenedor" style="display:none;">
+        <div class="video-wrapper">
+            <video id="localVideo" autoplay playsinline muted></video>
+        </div>
+        <br>
+        <button id="btn-cortar" class="btn btn-hangup" onclick="cortarLlamada()">
+            <span>📴</span> CORTAR LLAMADA
+        </button>
+    </div>
+</div>
+<script type="module"> import { WebRTCAdaptor } from "https://unpkg.com/@antmedia/webrtc_adaptor@latest/dist/js/webrtc_adaptor.js"; // BASE DE DATOS DE CLIENTES AJUSTADA A TU REPOSITORIO const DIRECTORIO = { "cliente1": { "titulo": "PODER LEGISLATIVO", "nombre": "Dirección de Imprenta", "logo": "https://cdn-icons-png.flaticon.com/512/2680/2680927.png", "stream": "imprentachaco", "h_inicio": "13:30", "h_fin": "19:30", "dias": [1,2,3,4,5], "fijo": "tel:03624444444", "video": true }, "cliente2": { "titulo": "CASA PARTICULAR", "nombre": "Familia Residente", "logo": "https://cdn-icons-png.flaticon.com/512/616/616408.png", "stream": "stream1", // Canal que ya tenés validado en Ant Media "h_inicio": "00:00", "h_fin": "23:59", "dias": [0,1,2,3,4,5,6], // 24 Horas para pruebas continuas "video": true }, "cliente3": { "titulo": "OFICINA COMERCIAL", "nombre": "Estudio Jurídico", "logo": "https://cdn-icons-png.flaticon.com/512/906/906343.png", "stream": "oficinachaco", "h_inicio": "08:00", "h_fin": "16:00", "dias": [1,2,3,4,5], "fijo": "tel:3624112233", "video": true } }; const EDIFICIOS = { "cliente4": { "titulo": "EDIFICIO TORRE", "logo": "https://cdn-icons-png.flaticon.com/512/900/900667.png", "h_inicio": "00:00", "h_fin": "23:59", "dias": [0,1,2,3,4,5,6], "dtos": { "porteria": "stream_torre_porteria", "101": "stream_torre_dto101", "102": "stream_torre_dto102", "201": "stream_torre_dto201" } } }; const urlParams = nuevo URLSearchParams(ventana.ubicación.búsqueda); identificación constante = urlParams.get('id') || 'cliente2'; // Por defecto apunta a cliente2 para facilitar tus pruebas const dto = urlParams.obtener('dto'); let info = DIRECTORIO[id]; dejar flujoFinal = ""; let nombreFinal = ""; if (EDIFICIOS[id]) { const edif = EDIFICIOS[id]; const dtoActual = dto || "portería"; streamFinal = edif.dtos[dtoActual] || edif.dtos["porteria"]; nombreFinal = dto ? `Departamento ${dtoActual}` : "Portería General"; info = { "titulo": edif.titulo, "nombre": nombreFinal, "logo": edif.logo, "h_inicio": edif.h_inicio, "h_fin": edif.h_fin, "dias": edif.dias, "video": true }; } else if (!info) { info = DIRECTORIO["cliente2"]; flujoFinal = info.flujo; } else { streamFinal = info.stream; } document.getElementById("dinamico-logo").src = info.logo; document.getElementById("dinamico-titulo").innerText = info.titulo; document.getElementById("dinamico-sub").innerText = info.nombre; document.getElementById("dinamico-horario").innerText = `🕒 Horario: ${info.h_inicio} a ${info.h_fin} hs`; ventana.webRTCAdaptor = nulo; const mediaServerUrl = "wss://test.antmedia.io:5443/WebRTCAppEE/websocket"; function estaEnHorario() { const ahora = nueva Fecha(); if (!info.dias.includes(ahora.getDay())) devuelve falso; const [h_ini, m_ini] = info.h_inicio.split(':').map(Número); const [h_fin, m_fin] = info.h_fin.split(':').map(Número); const actual = ahora.getHours() * 60 + ahora.getMinutes(); return (h_ini * 60 + m_ini) <= real && real <= (h_fin * 60 + m_fin); } let htmlBotones = ""; if (info.fijo) { htmlBotones += `5443/WebRTCAppEE/websocket"; function estaEnHorario() { const ahora = new Date(); if (!info.dias.includes(ahora.getDay())) return false; const [h_ini, m_ini] = info.h_inicio.split(':').map(Number); const [h_fin, m_fin] = info.h_fin.split(':').map(Number); const actual = ahora.getHours() * 60 + ahora.getMinutes(); return (h_ini * 60 + m_ini) <= actual && actual <= (h_fin * 60 + m_fin);5443/WebRTCAppEE/websocket"; function estaEnHorario() { const ahora = new Date(); if (!info.dias.includes(ahora.getDay())) return false; const [h_ini, m_ini] = info.h_inicio.split(':').map(Number); const [h_fin, m_fin] = info.h_fin.split(':').map(Number); const actual = ahora.getHours() * 60 + ahora.getMinutes(); return (h_ini * 60 + m_ini) <= actual && actual <= (h_fin * 60 + m_fin);📞LLAMADA TELEFÓNICA` ; } if (info.video) { htmlBotones += `🔔 TOCAR TIMBRE VIDEO`; } document.getElementById("opciones-cliente").innerHTML = htmlBotones; window.iniciarLlamada = function(streamDestino) { if (!estaEnHorario()) { document.getElementById("panel-comunicacion").innerHTML = `
+⏰ Fuera de Horario
+Se encuentra cerrado en este momento.
+`; return; } const timbre = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav"); timbre.volume = 1.0; timbre.play(); const btn = document.getElementById("btn-llamar"); btn.disabled = true; btn.innerText = "CONECTANDO..."; window.webRTCAdaptor = new WebRTCAdaptor({ websocket_url: mediaServerUrl, mediaConstraints: { video: true, audio: true }, peerconnection_config: { 'iceServers': [{ 'urls': 'stun:stun.l.google.com:19302' }, { 'urls': 'stun:stun1.l.google.com:19302' }] }, localVideoId: "localVideo", callback: (infoCallback, obj) => { if (infoCallback === "initialized") { window.webRTCAdaptor.publish(streamDestino); } else if (infoCallback === "publish_started") { document.getElementById("opciones-cliente").style.display = "none"; document.getElementById("video-contenedor").style.display = "block"; } }, callbackError: (error, message) => { alert("Por favor habilita los permisos de cámara."); btn.disabled = false; btn.innerText = "🔔 TOCAR TIMBRE VIDEO"; } }); } window.cortarLlamada = function() { if (window.webRTCAdaptor) { window.webRTCAdaptor.stop(streamFinal); window.webRTCAdaptor.closeWebSocket(); } document.getElementById("video-contenedor").style.display = "none"; document.getElementById("opciones-cliente").style.display = "block"; const btn = document.getElementById("btn-llamar"); if(btn) { btn.disabled = false; btn.innerText = "🔔 TOCAR TIMBRE VIDEO"; } } </script>
